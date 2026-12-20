@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07090a">
+  <title>CadenceLock — typing rhythm authentication demo</title>
+  <meta name="description" content="A keystroke-dynamics demonstration. Enroll your typing rhythm, then verify it. Not production-grade authentication.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#typing-input">Skip to the typing field</a>
+
+  <header class="site-header">
+    <div class="brand">
+      <!-- Logo: a keycap whose legend is one continuous C-to-V-to-L movement.
+           The C bowl descends into the lowest point (the V), the L stem rises from it, and the foot closes the L. -->
+      <span class="brand-key" aria-hidden="true">
+        <svg class="brand-key-mark" viewBox="0 0 56 48" role="presentation" focusable="false">
+          <defs>
+            <path id="mono-c" d="M28 9 C21 4 10 8 10 21 C10 33 20 40 31 41" />
+            <path id="mono-l" d="M41 8 L31 41 L49 41" />
+          </defs>
+          <g class="monogram-shadow" transform="translate(0 1.8)"><use href="#mono-c" /><use href="#mono-l" /></g>
+          <use class="monogram-c" href="#mono-c" />
+          <use class="monogram-l" href="#mono-l" />
+        </svg>
+      </span>
+      <div class="brand-copy">
+        <h1>CadenceLock</h1>
+        <p class="tagline">Your typing rhythm, used as a key.</p>
+      </div>
+    </div>
+    <div class="header-tools">
+      <span class="header-status"><span class="status-dot"></span> Local session</span>
+      <button type="button" class="keycap keycap-tertiary keycap-sm theme-toggle" id="theme-toggle" aria-label="Switch to light theme" aria-pressed="false">
+        <span class="theme-toggle-icon" aria-hidden="true">☼</span>
+        <span class="theme-toggle-label">Light theme</span>
+      </button>
+    </div>
+    <p class="disclaimer" role="note">
+      <strong>Demonstration only.</strong> Typing rhythm is a weak signal and this is not
+      production-grade authentication. Nothing here is sent anywhere; all data stays in this tab.
+    </p>
+  </header>
+
+  <noscript><p class="noscript">CadenceLock needs JavaScript to capture keystroke timing.</p></noscript>
+
+  <main>
+    <div class="left-column">
+      <section class="panel deck" aria-labelledby="deck-title">
+        <div class="panel-head">
+          <div class="heading-with-mark">
+            <span class="section-mark keyboard-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <h2 id="deck-title">Typing deck</h2>
+          </div>
+          <span class="phase-badge" id="phase-badge">Enrollment, attempt 1 of 3</span>
+        </div>
+
+        <p class="lead">Type this passphrase exactly, in one steady pass:</p>
+        <div id="passphrase" class="passphrase" role="group" aria-label="Passphrase to type"></div>
+
+        <label class="field-label" for="typing-input" id="input-label">Enrollment attempt 1 of 3</label>
+        <input id="typing-input" class="typing-input" type="text" maxlength="64"
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+               aria-describedby="hint status-line">
+        <p class="hint" id="hint">
+          Press Enter to submit and Esc to clear. Pasting is disabled. If you use Backspace, Delete or a
+          selection while typing, the attempt becomes invalid and you start again.
+        </p>
+
+        <div class="button-row">
+          <button type="button" class="keycap keycap-primary" id="submit-btn">
+            <span id="submit-label">Record attempt</span> <kbd>Enter</kbd>
+          </button>
+          <button type="button" class="keycap keycap-secondary" id="clear-btn">Clear <kbd>Esc</kbd></button>
+        </div>
+
+        <p class="status" id="status-line" role="status" aria-live="polite" data-state="info"></p>
+
+        <dl class="readout">
+          <div><dt>Characters</dt><dd id="live-chars">0</dd></div>
+          <div><dt>Intervals captured</dt><dd id="live-intervals">0</dd></div>
+          <div><dt>Attempt</dt><dd id="live-state">Clean</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel enroll-panel" aria-labelledby="enroll-title">
+        <div class="panel-head compact-head"><h2 id="enroll-title">Enrollment</h2><span class="mini-index" id="enroll-count">0 of 3</span></div>
+        <p class="note" id="enroll-note">Clean attempts build your reference rhythm.</p>
+        <ol class="enroll-keys" id="enroll-keys" aria-label="Enrollment progress"></ol>
+        <p class="mono-note" id="profile-summary"></p>
+        <button type="button" class="keycap keycap-tertiary keycap-sm keycap-reset" id="reset-btn">Reset and re-enroll <span aria-hidden="true">↻</span></button>
+      </section>
+    </div>
+
+    <div class="right-column">
+      <section class="panel" aria-labelledby="verify-title">
+        <div class="panel-head compact-head"><h2 id="verify-title">Verification</h2><span class="mini-index">Live check</span></div>
+        <p class="note" id="verify-note">Locked until enrollment is complete.</p>
+        <div class="slider-group">
+          <label for="tolerance">Tolerance <output id="tolerance-value" for="tolerance">50</output></label>
+          <input type="range" id="tolerance" min="0" max="100" step="1" value="50">
+          <div class="slider-scale" aria-hidden="true"><span>Strict</span><span>Lenient</span></div>
+          <p class="mono-note" id="threshold-readout"></p>
+        </div>
+        <div class="result-plate" id="result-plate" data-state="locked">
+          <p class="result-title" id="result-title">LOCKED</p>
+          <p class="result-detail" id="result-detail">Finish enrollment to unlock verification.</p>
+        </div>
+        <dl class="stats">
+          <div><dt>Similarity</dt><dd id="stat-similarity">n/a</dd></div>
+          <div><dt>Required</dt><dd id="stat-required">n/a</dd></div>
+          <div><dt>Mean difference</dt><dd id="stat-deviation">n/a</dd></div>
+          <div><dt>Close intervals</dt><dd id="stat-close">n/a</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel analysis" aria-labelledby="analysis-title">
+        <div class="panel-head compact-head">
+          <div class="heading-with-mark">
+            <span class="section-mark wave-mark" aria-hidden="true">
+              <svg viewBox="0 0 25 22" focusable="false"><path d="M1 13 L5 13 L8 5 L12 18 L16 8 L19 13 L24 13" /></svg>
+            </span>
+            <h2 id="analysis-title">Comparison &amp; rhythm analysis</h2>
+          </div>
+          <span class="state-pill" id="an-state" data-state="waiting">No reference</span>
+        </div>
+        <ul class="legend legend-tight">
+          <li><span class="swatch swatch-ref"></span>Reference</li>
+          <li><span class="swatch swatch-you"></span>Your typing</li>
+        </ul>
+        <div class="wave-box"><svg class="wave" id="an-wave" viewBox="0 0 320 116" role="img" aria-label="Rhythm overview" focusable="false"></svg></div>
+        <dl class="stats an-stats">
+          <div><dt>Reference average</dt><dd id="an-ref">n/a</dd></div>
+          <div><dt>Your average</dt><dd id="an-you">n/a</dd></div>
+          <div><dt>Pace vs reference</dt><dd id="an-pace">n/a</dd></div>
+          <div><dt>Close intervals</dt><dd id="an-close">n/a</dd></div>
+        </dl>
+        <p class="an-summary" id="an-summary"></p>
+      </section>
+    </div>
+
+    <section class="panel panel-wide" aria-labelledby="rhythm-title">
+      <div class="panel-head compact-head">
+        <div class="heading-with-mark"><span class="section-mark graph-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2 id="rhythm-title">Interval chart</h2></div>
+        <span class="mini-index">Interval by interval</span>
+      </div>
+      <p class="note">Each column is the pause between two keystrokes. Taller means slower.</p>
+      <ul class="legend">
+        <li><span class="swatch swatch-ref"></span>Reference (average of enrollment)</li>
+        <li><span class="swatch swatch-you"></span>Your typing</li>
+        <li><span class="swatch swatch-close"></span>Close to reference</li>
+        <li><span class="swatch swatch-far"></span>Far from reference</li>
+      </ul>
+      <div class="chart-scroll" tabindex="0" role="region" aria-label="Rhythm chart, scrolls sideways on narrow screens"><div class="chart" id="chart" role="img" aria-label="Rhythm chart"></div></div>
+      <p class="mono-note" id="chart-caption"></p>
+      <details class="data-details">
+        <summary>Show the interval data in milliseconds</summary>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Interval data table">
+          <table><thead><tr><th scope="col">#</th><th scope="col">Keys</th><th scope="col">Reference</th><th scope="col">Spread</th><th scope="col">Yours</th><th scope="col">Difference</th><th scope="col">Match</th></tr></thead><tbody id="data-body"></tbody></table>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel panel-wide" aria-labelledby="history-title">
+      <div class="panel-head compact-head"><h2 id="history-title">Verification history</h2><span class="mini-index">Last 5</span></div>
+      <p class="note">The last five scored attempts this session. Invalid entries are never scored, so they do not appear.</p>
+      <p class="mono-note" id="history-empty">No verification attempts yet.</p>
+      <ol class="history" id="history-list"></ol>
+    </section>
+  </main>
+
+  <footer class="site-footer"><p>Scoring: each interval is compared with your reference, error is measured relative to the reference interval plus your own enrollment spread, and similarity is the average across all intervals. The tolerance slider sets the similarity you must reach.</p><span class="footer-code">CL / 2026</span></footer>
+  <script src="script.js"></script>
+</body>
+</html>
